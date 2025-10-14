@@ -13,10 +13,14 @@ public class ContourExtractionApp {
 
 		// 测试矩形
 		testShape(ImageUtils.createRectangleImage(), "矩形");
-	}
 
+		// 测试圆角矩形
+		testShape(ImageUtils.createRoundRectangleImage(), "圆角矩形");
+	}
 	private static void testShape(int[][] binaryImage, String shapeName) {
-		System.out.println("\n=== 测试形状: " + shapeName + " ===");
+		System.out.println("\n" + "=".repeat(50));
+		System.out.println("测试形状: " + shapeName);
+		System.out.println("=".repeat(50));
 
 		ContourExtractor extractor = new ContourExtractor();
 		List<Contour> contours = extractor.findContours(binaryImage);
@@ -29,10 +33,20 @@ public class ContourExtractionApp {
 
 			// 打印所有顶点
 			System.out.print("顶点坐标: ");
-			for (Point p : contour.points) {
-				System.out.print(p + " ");
+			for (int j = 0; j < contour.points.size(); j++) {
+				Point p = contour.points.get(j);
+				System.out.print(p);
+				if (j < contour.points.size() - 1) {
+					System.out.print(" → ");
+				}
 			}
 			System.out.println();
 		}
+
+		// 使用可视化器
+		ContourVisualizer visualizer = new ContourVisualizer();
+
+		System.out.println("\n--- 可视化 ---");
+		visualizer.visualizeContours(binaryImage, contours);
 	}
 }
