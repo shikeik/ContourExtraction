@@ -16,7 +16,7 @@ public class ContourVisualizer {
 		// 初始化显示数组
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
-				display[y][x] = image[y][x] == ImageConstants.FOREGROUND ? '·' : ' ';
+				display[y][x] = image[y][x] == ImageConstants.FOREGROUND ? 'o' : '·';
 			}
 		}
 
