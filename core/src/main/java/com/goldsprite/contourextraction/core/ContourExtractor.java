@@ -88,6 +88,8 @@ public class ContourExtractor {
 			return new ArrayList<>(points);
 		}
 
+		if(true) return points;//调试: 直接返回所有点
+
 		List<Point> vertices = new ArrayList<>();
 		vertices.add(points.get(0));
 
