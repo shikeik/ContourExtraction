@@ -58,10 +58,10 @@ public class ContourExtractor {
 			previous = current;
 			current = next;
 
-			// 防止无限循环
-			if (boundaryPoints.size() > 500) {
-				break;
-			}
+//			// 防止无限循环
+//			if (boundaryPoints.size() > 500) {
+//				break;
+//			}
 
 		} while (!current.equals(startPoint));
 
@@ -88,7 +88,7 @@ public class ContourExtractor {
 			return new ArrayList<>(points);
 		}
 
-		if(true) return points;//调试: 直接返回所有点
+//		if(true) return points;//调试: 直接返回所有点
 
 		List<Point> vertices = new ArrayList<>();
 		vertices.add(points.get(0));
@@ -103,50 +103,17 @@ public class ContourExtractor {
 			int dx2 = next.x - curr.x;
 			int dy2 = next.y - curr.y;
 
-			// 方向变化 + 距离检查（避免相邻点）
+			// 方向变化
 			boolean directionChanged = (dx1 != dx2 || dy1 != dy2);
-			double distToPrev = distance(prev, curr);
-			double distToNext = distance(curr, next);
 
-			if (directionChanged && distToPrev > 0.5 && distToNext > 0.5) {
+			if (directionChanged) {
 				vertices.add(curr);
 			}
 		}
 
 		vertices.add(points.get(points.size() - 1));
 
-		// 进一步简化：移除过于接近的点
-		return simplifyVertices(vertices);
-	}
-
-	/**
-	 * 简化顶点列表 - 移除过于接近的点
-	 */
-	private List<Point> simplifyVertices(List<Point> vertices) {
-		if (vertices.size() <= 4) return vertices;
-
-		List<Point> simplified = new ArrayList<>();
-		simplified.add(vertices.get(0));
-
-		for (int i = 1; i < vertices.size() - 1; i++) {
-			Point prev = simplified.get(simplified.size() - 1);
-			Point curr = vertices.get(i);
-
-			if (distance(prev, curr) > 1.5) {
-				simplified.add(curr);
-			}
-		}
-
-		simplified.add(vertices.get(vertices.size() - 1));
-		return simplified;
-	}
-
-	/**
-	 * 计算两点距离
-	 */
-	private double distance(Point p1, Point p2) {
-		return Math.sqrt((p1.x - p2.x) * (p1.x - p2.x) +
-			(p1.y - p2.y) * (p1.y - p2.y));
+		return vertices;
 	}
 
 	/**

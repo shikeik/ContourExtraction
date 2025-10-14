@@ -5,17 +5,17 @@ import java.util.List;
 public class ContourExtractionApp {
 
 	public static void main(String[] args) {
-		// 测试六角星
-		testShape(ImageUtils.createHexagonStarImage(), "六角星");
-
-		// 测试空洞六角星
-		testShape(ImageUtils.createHexagonStarWithHole(), "空洞六角星");
-
 		// 测试矩形
 		testShape(ImageUtils.createRectangleImage(), "矩形");
 
 		// 测试圆角矩形
 		testShape(ImageUtils.createRoundRectangleImage(), "圆角矩形");
+
+		// 测试六角星
+		testShape(ImageUtils.createHexagonStarImage(), "六角星");
+
+		// 测试空洞六角星
+		testShape(ImageUtils.createHexagonStarWithHole(), "空洞六角星");
 	}
 	private static void testShape(int[][] binaryImage, String shapeName) {
 		System.out.println("\n" + "=".repeat(50));

@@ -31,8 +31,8 @@ public class ContourVisualizer {
 
 		// 打印结果
 		System.out.println("轮廓可视化:");
-		for (int y = 0; y < height; y += 1) {
-			for (int x = 0; x < width; x += 1) {
+		for (int y = height-1; y >= 0; y--) {
+			for (int x = 0; x < width; x++) {
 				System.out.print(display[y][x]);
 			}
 			System.out.println();
