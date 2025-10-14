@@ -5,7 +5,7 @@ import java.util.*;
 public class ContourExtractor {
 
 	/**
-	 * 提取外轮廓顶点
+	 * 使用Freeman链码提取外轮廓顶点
 	 */
 	public List<Contour> findContours(int[][] binaryImage) {
 		int height = binaryImage.length;
@@ -14,15 +14,18 @@ public class ContourExtractor {
 		int[][] visited = new int[height][width];
 		List<Contour> contours = new ArrayList<>();
 
+		// 从最底层(y=0)开始，从左到右找第一个前景点作为起点
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				if (binaryImage[y][x] == ImageConstants.FOREGROUND &&
 					visited[y][x] == ImageConstants.BACKGROUND) {
 
-					// 简化：直接从当前点开始跟踪
-					Contour contour = traceContour(binaryImage, visited, x, y);
-					if (contour != null && isExternalContour(contour, width, height)) {
-						contours.add(contour);
+					Point startPoint = findStartPoint(binaryImage, visited, x, y);
+					if (startPoint != null) {
+						Contour contour = traceContourWithChainCode(binaryImage, visited, startPoint);
+						if (contour != null && contour.size() >= 3) {
+							contours.add(contour);
+						}
 					}
 				}
 			}
@@ -32,98 +35,159 @@ public class ContourExtractor {
 	}
 
 	/**
-	 * 简化的轮廓跟踪
+	 * 查找有效的轮廓起点（左下前景点）
 	 */
-	private Contour traceContour(int[][] image, int[][] visited, int startX, int startY) {
-		// 检查起始点是否为边界点
-		if (!hasBackgroundNeighbor(image, startX, startY)) {
-			return null;
+	private Point findStartPoint(int[][] image, int[][] visited, int startX, int startY) {
+		int height = image.length;
+		int width = image[0].length;
+
+		// 从当前点开始寻找有效的边界起点
+		for (int y = startY; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				if ((y == startY && x < startX) || y > startY) continue;
+
+				if (image[y][x] == ImageConstants.FOREGROUND &&
+					visited[y][x] == ImageConstants.BACKGROUND &&
+					isBoundaryPoint(image, x, y)) {
+					return new Point(x, y);
+				}
+			}
 		}
+		return null;
+	}
 
+	/**
+	 * 使用Freeman链码跟踪轮廓
+	 */
+	private Contour traceContourWithChainCode(int[][] image, int[][] visited, Point startPoint) {
+		int height = image.length;
+		int width = image[0].length;
+
+		List<Integer> chainCodes = new ArrayList<>();
 		List<Point> boundaryPoints = new ArrayList<>();
-		Point startPoint = new Point(startX, startY);
-		Point current = startPoint;
-		Point previous = null;
 
+		Point current = startPoint;
+		Point firstPoint = startPoint;
+		boolean foundContour = false;
+
+		// 开始轮廓跟踪
 		do {
 			boundaryPoints.add(new Point(current.x, current.y));
 			visited[current.y][current.x] = ImageConstants.VISITED;
 
-			Point next = findNextBoundaryPoint(image, visited, current, previous);
+			// 查找下一个边界点并记录链码
+			Point next = findNextByChainCode(image, visited, current);
 			if (next == null) {
-				// 无法找到下一个点，轮廓中断
+				break; // 无法继续跟踪
+			}
+
+			// 计算链码
+			int chainCode = calculateChainCode(current, next);
+			chainCodes.add(chainCode);
+
+			current = next;
+			foundContour = true;
+
+			// 防止无限循环
+			if (boundaryPoints.size() > width * height) {
 				break;
 			}
 
-			previous = current;
-			current = next;
+		} while (!current.equals(firstPoint));
 
-//			// 防止无限循环
-//			if (boundaryPoints.size() > 500) {
-//				break;
-//			}
-
-		} while (!current.equals(startPoint));
-
-		// 检查轮廓是否有效（闭合且足够大）
-		if (boundaryPoints.size() < 8) {
+		if (!foundContour || boundaryPoints.size() < 3) {
 			return null;
 		}
 
 		// 确保轮廓闭合
 		if (!boundaryPoints.get(0).equals(boundaryPoints.get(boundaryPoints.size() - 1))) {
-			boundaryPoints.add(new Point(startPoint.x, startPoint.y));
+			boundaryPoints.add(new Point(firstPoint.x, firstPoint.y));
 		}
 
-		// 提取顶点
-		List<Point> vertices = extractVertices(boundaryPoints);
+		System.out.println("链码序列: " + chainCodes);
+
+		// 提取顶点（根据链码方向变化）
+		List<Point> vertices = extractVerticesFromChainCodes(boundaryPoints, chainCodes);
 		return new Contour(vertices);
 	}
 
 	/**
-	 * 改进的顶点提取 - 添加距离阈值
+	 * 使用链码查找下一个边界点
 	 */
-	private List<Point> extractVertices(List<Point> points) {
-		if (points.size() <= 4) {
+	private Point findNextByChainCode(int[][] image, int[][] visited, Point current) {
+		// 按链码顺序检查8个方向
+		for (FreemanLinkCode linkCode : FreemanChainCodeConstants.LINK_CODES) {
+			int nx = current.x + linkCode.dx;
+			int ny = current.y + linkCode.dy;
+
+			// 检查边界
+			if (nx < 0 || nx >= image[0].length || ny < 0 || ny >= image.length) {
+				continue;
+			}
+
+			// 检查是否为未访问的前景边界点
+			if (image[ny][nx] == ImageConstants.FOREGROUND &&
+				visited[ny][nx] == ImageConstants.BACKGROUND &&
+				isBoundaryPoint(image, nx, ny)) {
+				return new Point(nx, ny);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * 计算两点之间的链码
+	 */
+	private int calculateChainCode(Point from, Point to) {
+		int dx = to.x - from.x;
+		int dy = to.y - from.y;
+
+		for (FreemanLinkCode linkCode : FreemanChainCodeConstants.LINK_CODES) {
+			if (linkCode.dx == dx && linkCode.dy == dy) {
+				return linkCode.code;
+			}
+		}
+		return -1; // 无效链码
+	}
+
+	/**
+	 * 根据链码方向变化提取顶点
+	 */
+	private List<Point> extractVerticesFromChainCodes(List<Point> points, List<Integer> chainCodes) {
+		if (points.size() <= 3) {
 			return new ArrayList<>(points);
 		}
 
-//		if(true) return points;//调试: 直接返回所有点
-
 		List<Point> vertices = new ArrayList<>();
-		vertices.add(points.get(0));
+		vertices.add(points.get(0)); // 起点总是顶点
 
-		for (int i = 1; i < points.size() - 1; i++) {
-			Point prev = points.get(i - 1);
-			Point curr = points.get(i);
-			Point next = points.get(i + 1);
+		// 分析链码方向变化来提取顶点
+		for (int i = 1; i < chainCodes.size(); i++) {
+			int prevCode = chainCodes.get(i - 1);
+			int currCode = chainCodes.get(i);
 
-			int dx1 = curr.x - prev.x;
-			int dy1 = curr.y - prev.y;
-			int dx2 = next.x - curr.x;
-			int dy2 = next.y - curr.y;
-
-			// 方向变化
-			boolean directionChanged = (dx1 != dx2 || dy1 != dy2);
-
-			if (directionChanged) {
-				vertices.add(curr);
+			// 如果方向发生变化，则当前点是顶点
+			if (prevCode != currCode) {
+				vertices.add(points.get(i));
 			}
 		}
 
-		vertices.add(points.get(points.size() - 1));
+		// 确保包含终点
+		if (!vertices.contains(points.get(points.size() - 1))) {
+			vertices.add(points.get(points.size() - 1));
+		}
 
 		return vertices;
 	}
 
 	/**
-	 * 改进的边界点邻居检查
+	 * 判断点是否为边界点
 	 */
-	private boolean hasBackgroundNeighbor(int[][] image, int x, int y) {
+	private boolean isBoundaryPoint(int[][] image, int x, int y) {
 		int height = image.length;
 		int width = image[0].length;
 
-		// 检查4-邻域
+		// 检查4-邻域是否有背景
 		for (int[] dir : ImageConstants.DIRECTIONS_4) {
 			int nx = x + dir[0];
 			int ny = y + dir[1];
@@ -136,55 +200,5 @@ public class ContourExtractor {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * 改进的下一个边界点查找
-	 */
-	private Point findNextBoundaryPoint(int[][] image, int[][] visited,
-										Point current, Point previous) {
-		int startDir = 0;
-
-		// 确定起始搜索方向
-		if (previous != null) {
-			int dx = current.x - previous.x;
-			int dy = current.y - previous.y;
-
-			for (int i = 0; i < ImageConstants.DIRECTIONS_8.length; i++) {
-				if (ImageConstants.DIRECTIONS_8[i][0] == dx &&
-					ImageConstants.DIRECTIONS_8[i][1] == dy) {
-					startDir = (i + 5) % ImageConstants.DIRECTIONS_8.length; // 调整起始方向
-					break;
-				}
-			}
-		}
-
-		// 搜索下一个边界点
-		for (int i = 0; i < ImageConstants.DIRECTIONS_8.length; i++) {
-			int dirIndex = (startDir + i) % ImageConstants.DIRECTIONS_8.length;
-			int[] dir = ImageConstants.DIRECTIONS_8[dirIndex];
-
-			int nx = current.x + dir[0];
-			int ny = current.y + dir[1];
-
-			if (nx >= 0 && nx < image[0].length && ny >= 0 && ny < image.length) {
-				if (image[ny][nx] == ImageConstants.FOREGROUND &&
-					visited[ny][nx] == ImageConstants.BACKGROUND &&
-					hasBackgroundNeighbor(image, nx, ny)) {
-					return new Point(nx, ny);
-				}
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * 外部轮廓判断（简化）
-	 */
-	private boolean isExternalContour(Contour contour, int imageWidth, int imageHeight) {
-		// 对于小图像测试，假设所有找到的轮廓都是外轮廓
-		// 在实际应用中需要更复杂的判断
-		return true;
 	}
 }
