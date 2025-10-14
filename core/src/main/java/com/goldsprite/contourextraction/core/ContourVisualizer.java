@@ -1,0 +1,41 @@
+package com.goldsprite.contourextraction.core;
+
+import java.util.List;
+
+public class ContourVisualizer {
+
+	/**
+	 * 简单的 ASCII 可视化
+	 */
+	public void visualizeContours(int[][] image, List<Contour> contours) {
+		int height = image.length;
+		int width = image[0].length;
+
+		char[][] display = new char[height][width];
+
+		// 初始化显示数组
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				display[y][x] = image[y][x] == ImageConstants.FOREGROUND ? '·' : ' ';
+			}
+		}
+
+		// 标记轮廓点
+		for (Contour contour : contours) {
+			for (Point p : contour.points) {
+				if (p.x >= 0 && p.x < width && p.y >= 0 && p.y < height) {
+					display[p.y][p.x] = '●';
+				}
+			}
+		}
+
+		// 打印结果
+		System.out.println("轮廓可视化:");
+		for (int y = 0; y < height; y += 1) {
+			for (int x = 0; x < width; x += 1) {
+				System.out.print(display[y][x]);
+			}
+			System.out.println();
+		}
+	}
+}
