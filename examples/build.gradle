@@ -1,0 +1,11 @@
+plugins {
+	id 'java'
+}
+
+group = 'com.goldsprite.contourextraction.examples'
+version = '0.1.0'
+
+dependencies {
+	api project(':core')
+	implementation("junit:junit:4.13.2")
+}
