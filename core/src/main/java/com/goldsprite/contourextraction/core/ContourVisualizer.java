@@ -7,7 +7,7 @@ public class ContourVisualizer {
 	/**
 	 * 简单的 ASCII 可视化
 	 */
-	public void visualizeContours(int[][] image, ContourTracer.Contour contour) {
+	public void visualizeContours(int[][] image, Contour contour) {
 		int height = image.length;
 		int width = image[0].length;
 

@@ -20,19 +20,6 @@ public class ContourTracer {
 	};
 	private int searchMode = 1;
 
-	public static class Contour {
-		public int startX, startY;
-		public List<Integer> chainCodes;
-		public List<int[]> points;
-
-		public Contour(int startX, int startY) {
-			this.startX = startX;
-			this.startY = startY;
-			this.chainCodes = new ArrayList<>();
-			this.points = new ArrayList<>();
-		}
-	}
-
 	public List<Contour> traceContours(int[][] inputGrid) {
 		this.grid = binarize(inputGrid);
 		this.height = grid.length;
@@ -122,6 +109,10 @@ public class ContourTracer {
 			if(searchMode == 1){
 				contour.chainCodes.add(chainCode);
 				contour.points.add(new int[]{chainX, chainY});
+				// 移除中间的连线点
+				if (contour.points.size() > 2 && chainCode == lastDirection) {
+					contour.points.remove(contour.points.size() - 2);
+				}
 			}
 			else{
 				contour.startX = chainX;
