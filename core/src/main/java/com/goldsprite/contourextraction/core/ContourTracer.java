@@ -66,7 +66,7 @@ public class ContourTracer {
 			for (int x = 0; x < w; x++) {
 				boolean hasValue = input[y][x] > 0;
 				boolean isBorder = isBoundaryPoint(input, x, y);
-				result[y][x] = hasValue && isBorder ? 1 : 0;
+				result[y][x] = hasValue/* && isBorder*/ ? 1 : 0;
 			}
 		}
 		return result;
@@ -102,20 +102,20 @@ public class ContourTracer {
 
 		// 添加起始点作为第一个顶点
 		contour.points.add(new int[]{startX, startY});
-		visited[startX][startY] = true;
 
 		do {
-			int chainCode = findNextDirection(chainX, chainY, lastDirection);
-			if (chainCode == -1) {
-				if(searchMode == 1){// 正向查找未找到下一个点, 说明是非封闭轮廓
-					searchMode = -1;
-					chainX = startX;
-					chainY = startY;
-					lastDirection = 4; //初始方向为左
-					continue;
-				}
-				else break;//反向找完, 结束
+			List<Integer> nextDirections = findNextDirection(chainX, chainY, lastDirection);
+			if (nextDirections.isEmpty()) {
+//				if(searchMode == 1){// 正向查找未找到下一个点, 说明是非封闭轮廓
+//					searchMode = -1;
+//					chainX = startX;
+//					chainY = startY;
+//					lastDirection = 4; //初始方向为左
+//					continue;
+//				}
+//				else break;//反向找完, 结束
 			}
+			int chainCode = nextDirections.get(0);
 
 			chainX = chainX + DIRECTIONS[chainCode][0];
 			chainY = chainY + DIRECTIONS[chainCode][1];
@@ -149,23 +149,25 @@ public class ContourTracer {
 		return contour.chainCodes.size() > 0 ? contour : null;
 	}
 
-	private int findNextDirection(int x, int y, int lastDirection) {
+	private List<Integer> findNextDirection(int x, int y, int lastDirection) {
 		// 搜索起点：从上次方向的最右边开始：开始方向为右，转换后为左下
 		int startSearch = searchMode == 1 ? (lastDirection + 5) % 8 : (lastDirection+3)%8;
+		List<Integer> directions = new ArrayList<>();
 
-		// 逆时针搜索7个方向：只搜7次，来向不搜
-		for (int i = 0;i < 7; i ++) {
+		// 逆时针搜索8个方向
+		for (int i = 0;i < 8; i ++) {
 			int direction = Math.abs(startSearch + i * (searchMode == 1?1:-1)) % 8;
 			int nextX = x + DIRECTIONS[direction][0];
 			int nextY = y + DIRECTIONS[direction][1];
 
 			// 检查边界
 			if (nextY >= 0 && nextY < height && nextX >= 0 && nextX < width) {
-				if (grid[nextY][nextX] == 1) {
-					return direction;
+				if (grid[nextY][nextX] == 1/* && !visited[nextY][nextX]*/) {
+					directions.add(direction);
+					if(directions.size() >= 2) break;
 				}
 			}
 		}
-		return -1; // 未找到相邻前景点
+		return directions; // 未找到相邻前景点
 	}
 }

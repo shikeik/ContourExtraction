@@ -9,7 +9,7 @@ public class ContourTracerApp {
 		ContourTracer tracer = new ContourTracer();
 
 		// 测试数据
-		int[][] testGrid = ImageUtils.createLShapeImage();
+		int[][] testGrid = ImageUtils.createRoundRectangleImage();
 
 		List<ContourTracer.Contour> contours = tracer.traceContours(testGrid);
 
