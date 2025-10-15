@@ -108,4 +108,15 @@ public class ImageUtils {
 			{0, 0, 0, 0, 0, 0, 0}
 		});
 	}
+
+	public static int[][] createTestImage() {
+		return reverseY(new int[][]{
+			{0, 0, 0, 0, 0, 0, 0},
+			{0, 1, 0, 1, 0, 0, 0},
+			{0, 0, 1, 0, 1, 0, 0},
+			{0, 1, 0, 1, 1, 1, 0},
+			{1, 1, 1, 1, 1, 1, 1},
+			{0, 0, 0, 0, 0, 0, 0}
+		});
+	}
 }

@@ -10,6 +10,10 @@ public class ImageConstants {
 		{1, 0}, {1, 1}, {0, 1}, {-1, 1},
 		{-1, 0}, {-1, -1}, {0, -1}, {1, -1}
 	};
+	//8邻域方向链码
+	public static final int[] LINKCODE_DIRECTION_8 = {
+		1, 2, 3, 4, 5, 6, 7, 8
+	};
 
 	// 4-邻域方向: 右 上 左 下
 	public static final int[][] DIRECTIONS_4 = {

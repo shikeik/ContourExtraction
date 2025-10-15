@@ -7,9 +7,11 @@ public class ContourVisualizer {
 	/**
 	 * 简单的 ASCII 可视化
 	 */
-	public void visualizeContours(int[][] image, List<Contour> contours) {
+	public void visualizeContours(int[][] image, ContourTracer.Contour contour) {
 		int height = image.length;
 		int width = image[0].length;
+
+		List<int[]> points =  contour.points;
 
 		char[][] display = new char[height][width];
 
@@ -21,11 +23,11 @@ public class ContourVisualizer {
 		}
 
 		// 标记轮廓点
-		for (Contour contour : contours) {
-			for (Point p : contour.points) {
-				if (p.x >= 0 && p.x < width && p.y >= 0 && p.y < height) {
-					display[p.y][p.x] = '●';
-				}
+		for (int[] point : points) {
+			int x = point[0];
+			int y = point[1];
+			if (x >= 0 && y >= 0 && x < width && y < height) {
+				display[y][x] = '●';
 			}
 		}
 
